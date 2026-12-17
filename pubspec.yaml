@@ -1,0 +1,81 @@
+name: fvm_menubar_workspace
+description: >-
+  Workspace root of fvm_menubar: a tray / menu bar app that shows and switches
+  the global Flutter version managed by fvm.
+publish_to: none
+
+environment:
+  sdk: ^3.14.0
+
+workspace:
+  - packages/fvm_menubar_core
+  - apps/fvm_menubar_macos
+  - apps/fvm_menubar_windows
+
+dev_dependencies:
+  melos: ^8.10.2
+
+melos:
+  name: fvm_menubar
+  command:
+    bootstrap:
+      # Shared constraints: every package gets the same versions.
+      environment:
+        sdk: ^3.14.0
+        flutter: ^3.50.0
+      dev_dependencies:
+        very_good_analysis: ^11.1.0
+  scripts:
+    # --- keep all packages up to date ------------------------------------
+    upgrade:
+      description: Upgrade the dependencies of all packages within their constraints.
+      run: dart pub upgrade && melos bootstrap
+    upgrade:major:
+      description: Upgrade the dependencies of all packages, also across major versions.
+      run: dart pub upgrade --major-versions && melos bootstrap
+    outdated:
+      description: Show outdated dependencies of the whole workspace.
+      run: dart pub outdated
+    sync:
+      description: Bootstrap, apply automatic fixes and format everything.
+      run: melos bootstrap && melos run fix && melos run format
+    # --- code quality ------------------------------------------------------
+    analyze:
+      description: Static analysis of every package.
+      exec: flutter analyze --fatal-infos
+    format:
+      description: Format all Dart files.
+      run: dart format packages apps
+    format:check:
+      description: Fail if a Dart file is not formatted.
+      run: dart format --set-exit-if-changed packages apps
+    fix:
+      description: Apply automatic fixes (dart fix --apply) in every package.
+      exec: dart fix --apply
+    test:
+      description: Run the tests of every package that has some.
+      exec: flutter test
+      packageFilters:
+        dirExists: test
+    check:
+      description: Everything CI would check - format, analysis, tests.
+      steps:
+        - format:check
+        - analyze
+        - test
+    # --- run / build the apps ----------------------------------------------
+    run:macos:
+      description: Run the macOS app (on a Mac).
+      run: cd apps/fvm_menubar_macos && flutter run -d macos
+    run:windows:
+      description: Run the Windows app (on Windows).
+      run: cd apps/fvm_menubar_windows && flutter run -d windows
+    build:macos:
+      description: Release build of the macOS app (on a Mac).
+      run: cd apps/fvm_menubar_macos && flutter build macos --release
+    build:windows:
+      description: Release build of the Windows app (on Windows).
+      run: cd apps/fvm_menubar_windows && flutter build windows --release
+    clean:all:
+      description: Remove build output of all packages.
+      exec: flutter clean
